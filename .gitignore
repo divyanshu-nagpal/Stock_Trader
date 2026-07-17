@@ -1,0 +1,48 @@
+# Python
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.Python
+venv/
+.venv/
+env/
+*.egg-info/
+dist/
+build/
+
+# Flask / SQLite
+*.db
+*.db-journal
+*.sqlite
+*.sqlite3
+
+# Secrets — never commit keys
+.env
+.env.*
+!.env.example
+config.json
+
+# Audio / temp files
+*.mp3
+*.m4a
+*.wav
+*.ogg
+uploads/
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# Logs and transcripts
+*.log
+transcript.txt
+
+# Internal planning docs
+implementation_plan.md
+
+# OS
+.DS_Store
+Thumbs.db

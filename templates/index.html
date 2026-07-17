@@ -1,0 +1,443 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>StockLens — Indian Stock Market YouTube Analyzer</title>
+  <meta name="description" content="Analyze Indian stock market YouTube videos and extract stock recommendations automatically using AI." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/static/style.css" />
+</head>
+<body>
+  <!-- ── Header ── -->
+  <header class="header">
+    <div class="header-inner">
+      <div class="brand">
+        <div class="brand-icon">📈</div>
+        <div>
+          <div class="brand-name">StockLens</div>
+          <div class="brand-sub">Indian Stock Market Analyzer</div>
+        </div>
+      </div>
+      <nav class="nav-tabs">
+        <button class="nav-tab active" data-tab="dashboard" id="tab-dashboard">Dashboard</button>
+        <button class="nav-tab" data-tab="videos" id="tab-videos">Videos</button>
+        <button class="nav-tab" data-tab="recommendations" id="tab-recommendations">Recommendations</button>
+        <button class="nav-tab" data-tab="settings" id="tab-settings">⚙ Settings</button>
+      </nav>
+    </div>
+  </header>
+
+  <!-- ── API Key Banner ── -->
+  <div class="api-banner" id="api-banner" style="display:none;">
+    <span>⚠️ Gemini API key not configured.</span>
+    <button onclick="switchTab('settings')">Go to Settings →</button>
+  </div>
+
+  <!-- ── Main ── -->
+  <main class="main">
+
+    <!-- ══ Dashboard Tab ══ -->
+    <section class="tab-panel active" id="panel-dashboard">
+      <div class="section-header">
+        <h1>Dashboard</h1>
+        <p>Overview of your analyzed videos and stock recommendations.</p>
+      </div>
+
+      <!-- Stats cards -->
+      <div class="stats-grid" id="stats-grid">
+        <div class="stat-card stat-total">
+          <div class="stat-icon">🎬</div>
+          <div class="stat-value" id="stat-videos-total">—</div>
+          <div class="stat-label">Videos Added</div>
+        </div>
+        <div class="stat-card stat-done">
+          <div class="stat-icon">✅</div>
+          <div class="stat-value" id="stat-videos-done">—</div>
+          <div class="stat-label">Analyzed</div>
+        </div>
+        <div class="stat-card stat-stocks">
+          <div class="stat-icon">📊</div>
+          <div class="stat-value" id="stat-stocks-total">—</div>
+          <div class="stat-label">Stocks Found</div>
+        </div>
+        <div class="stat-card stat-buy">
+          <div class="stat-icon">🟢</div>
+          <div class="stat-value" id="stat-buy">—</div>
+          <div class="stat-label">BUY</div>
+        </div>
+        <div class="stat-card stat-sell">
+          <div class="stat-icon">🔴</div>
+          <div class="stat-value" id="stat-sell">—</div>
+          <div class="stat-label">SELL</div>
+        </div>
+        <div class="stat-card stat-hold">
+          <div class="stat-icon">🟡</div>
+          <div class="stat-value" id="stat-hold">—</div>
+          <div class="stat-label">HOLD / WATCH</div>
+        </div>
+      </div>
+
+      <!-- Quick add -->
+      <div class="quick-add-card">
+        <div class="quick-add-header">
+          <h2>Add YouTube Videos</h2>
+          <p>Paste YouTube URLs (one per line). Supports Hindi &amp; English videos.</p>
+        </div>
+        <div class="input-row">
+          <textarea id="dash-url-input" class="url-textarea" placeholder="https://www.youtube.com/watch?v=...&#10;https://youtu.be/...&#10;(paste multiple URLs, one per line)" rows="4"></textarea>
+        </div>
+        <div class="input-actions">
+          <button class="btn btn-primary" id="dash-add-btn" onclick="addVideosFromDash()">
+            <span class="btn-icon">➕</span> Add &amp; Analyze
+          </button>
+        </div>
+      </div>
+
+      <!-- Recent recommendations preview -->
+      <div class="recent-section">
+        <div class="section-row">
+          <h2>Recent Recommendations</h2>
+          <button class="btn btn-ghost" onclick="switchTab('recommendations')">View All →</button>
+        </div>
+        <div id="recent-recs-container">
+          <div class="empty-state" id="recent-empty">
+            <div class="empty-icon">🔍</div>
+            <p>No recommendations yet. Add and analyze some YouTube videos to get started.</p>
+          </div>
+          <div class="recs-mini-grid" id="recent-recs-grid" style="display:none;"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ══ Videos Tab ══ -->
+    <section class="tab-panel" id="panel-videos">
+      <div class="section-header">
+        <h1>Video Library</h1>
+        <p>Manage and analyze Indian stock market YouTube videos.</p>
+      </div>
+
+      <div class="add-video-card">
+        <h2>Add Videos</h2>
+        <div class="input-row">
+          <textarea id="video-url-input" class="url-textarea" placeholder="Paste YouTube URLs here (one per line)..." rows="3"></textarea>
+        </div>
+        <div class="input-actions">
+          <button class="btn btn-primary" onclick="addVideos()">
+            <span class="btn-icon">➕</span> Add Videos
+          </button>
+        </div>
+        <div id="add-video-feedback" class="feedback-msg"></div>
+      </div>
+
+      <div class="video-list-header">
+        <h2>Your Videos <span class="badge" id="video-count-badge">0</span></h2>
+        <button class="btn btn-ghost btn-sm" onclick="loadVideos()">↻ Refresh</button>
+      </div>
+
+      <div id="video-list-container">
+        <div class="empty-state" id="video-empty">
+          <div class="empty-icon">📺</div>
+          <p>No videos added yet. Paste YouTube URLs above to get started.</p>
+        </div>
+        <div id="video-list" class="video-list"></div>
+      </div>
+    </section>
+
+    <!-- ══ Recommendations Tab ══ -->
+    <section class="tab-panel" id="panel-recommendations">
+      <div class="section-header">
+        <h1>Stock Recommendations</h1>
+        <p>AI-extracted stock picks from analyzed YouTube videos.</p>
+      </div>
+
+      <!-- Filters -->
+      <div class="filters-bar">
+        <div class="search-box">
+          <span class="search-icon">🔍</span>
+          <input type="text" id="search-input" placeholder="Search stock name or ticker..." oninput="filterRecommendations()" />
+        </div>
+        <div class="filter-chips">
+          <select id="filter-action" onchange="filterRecommendations()" class="filter-select">
+            <option value="ALL">All Actions</option>
+            <option value="BUY">🟢 BUY</option>
+            <option value="SELL">🔴 SELL</option>
+            <option value="HOLD">🟡 HOLD</option>
+            <option value="WATCH">👁 WATCH</option>
+            <option value="AVOID">⛔ AVOID</option>
+          </select>
+          <select id="filter-cap" onchange="filterRecommendations()" class="filter-select">
+            <option value="ALL">All Cap</option>
+            <option value="Large Cap">Large Cap</option>
+            <option value="Mid Cap">Mid Cap</option>
+            <option value="Small Cap">Small Cap</option>
+          </select>
+          <select id="filter-sector" onchange="filterRecommendations()" class="filter-select">
+            <option value="ALL">All Sectors</option>
+            <option value="IT">IT</option>
+            <option value="Banking/NBFC">Banking/NBFC</option>
+            <option value="Pharma">Pharma</option>
+            <option value="Auto">Auto</option>
+            <option value="FMCG">FMCG</option>
+            <option value="Metal/Mining">Metal/Mining</option>
+            <option value="Energy/Oil">Energy/Oil</option>
+            <option value="Realty">Realty</option>
+            <option value="Defence">Defence</option>
+            <option value="Telecom">Telecom</option>
+            <option value="Chemical">Chemical</option>
+            <option value="Infrastructure">Infrastructure</option>
+            <option value="Others">Others</option>
+          </select>
+          <select id="filter-horizon" onchange="filterRecommendations()" class="filter-select">
+            <option value="ALL">All Horizons</option>
+            <option value="Short Term">Short Term</option>
+            <option value="Mid Term">Mid Term</option>
+            <option value="Long Term">Long Term</option>
+          </select>
+          <button class="btn btn-ghost btn-sm" onclick="clearFilters()">✕ Clear</button>
+          <a href="/api/export/csv" class="btn btn-outline btn-sm" download>⬇ Export CSV</a>
+        </div>
+      </div>
+
+      <div class="recs-count-row">
+        <span id="recs-count-label">Loading...</span>
+      </div>
+
+      <div id="recs-container">
+        <div class="empty-state" id="recs-empty" style="display:none;">
+          <div class="empty-icon">📋</div>
+          <p>No recommendations match your filters.</p>
+        </div>
+        <div class="recs-table-wrap">
+          <table class="recs-table" id="recs-table">
+            <thead>
+              <tr>
+                <th>Stock</th>
+                <th>Action</th>
+                <th>Target</th>
+                <th>Stop Loss</th>
+                <th>Horizon</th>
+                <th>Cap</th>
+                <th>Sector</th>
+                <th>Confidence</th>
+                <th>Source</th>
+                <th>Rationale</th>
+              </tr>
+            </thead>
+            <tbody id="recs-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ══ Settings Tab ══ -->
+    <section class="tab-panel" id="panel-settings">
+      <div class="section-header">
+        <h1>Settings</h1>
+        <p>Manage AI providers. Save a key to activate that provider.</p>
+      </div>
+
+      <!-- Active provider banner -->
+      <div class="active-provider-bar" id="active-provider-bar">
+        <span class="active-provider-label">Active Provider:</span>
+        <span class="active-provider-name" id="active-provider-display">—</span>
+        <span class="active-provider-model" id="active-provider-model"></span>
+      </div>
+
+      <!-- Provider cards grid -->
+      <div class="providers-grid">
+
+        <!-- ── Gemini ── -->
+        <div class="provider-card" id="pcard-gemini">
+          <div class="provider-card-top gemini-top">
+            <div class="provider-logo">🔵</div>
+            <div class="provider-info">
+              <div class="provider-name">Google Gemini</div>
+              <div class="provider-model-lbl">gemini-2.0-flash-lite</div>
+            </div>
+            <span class="provider-badge" id="pbadge-gemini">—</span>
+          </div>
+          <div class="provider-card-body">
+            <div class="provider-key-status" id="pstatus-gemini">No key set</div>
+            <div class="provider-btn-row">
+              <button class="btn btn-sm btn-outline" onclick="toggleProviderForm('gemini')" id="pbtn-gemini">Set Key</button>
+              <button class="btn btn-sm btn-ghost" onclick="activateProvider('gemini')" id="pactivate-gemini" style="display:none">⚡ Activate</button>
+              <a href="https://aistudio.google.com/app/apikey" target="_blank" class="btn btn-sm btn-ghost provider-link">Get Free Key ↗</a>
+            </div>
+            <div class="provider-form" id="pform-gemini" style="display:none">
+              <div class="provider-key-row">
+                <input type="password" id="pinput-gemini" class="key-input" placeholder="AIza..." />
+                <button class="btn btn-sm btn-ghost" onclick="togglePKeyVis('gemini')">👁</button>
+              </div>
+              <button class="btn btn-primary btn-sm" onclick="saveProviderKey('gemini')">Save &amp; Activate</button>
+              <div class="provider-feedback" id="pfeedback-gemini"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- ── Groq ── -->
+        <div class="provider-card" id="pcard-groq">
+          <div class="provider-card-top groq-top">
+            <div class="provider-logo">🟠</div>
+            <div class="provider-info">
+              <div class="provider-name">Groq LLaMA</div>
+              <div class="provider-model-lbl">llama-3.3-70b-versatile</div>
+            </div>
+            <span class="provider-badge" id="pbadge-groq">—</span>
+          </div>
+          <div class="provider-card-body">
+            <div class="provider-key-status" id="pstatus-groq">No key set</div>
+            <div class="provider-btn-row">
+              <button class="btn btn-sm btn-outline" onclick="toggleProviderForm('groq')" id="pbtn-groq">Set Key</button>
+              <button class="btn btn-sm btn-ghost" onclick="activateProvider('groq')" id="pactivate-groq" style="display:none">⚡ Activate</button>
+              <a href="https://console.groq.com/keys" target="_blank" class="btn btn-sm btn-ghost provider-link">Get Free Key ↗</a>
+            </div>
+            <div class="provider-form" id="pform-groq" style="display:none">
+              <div class="provider-key-row">
+                <input type="password" id="pinput-groq" class="key-input" placeholder="gsk_..." />
+                <button class="btn btn-sm btn-ghost" onclick="togglePKeyVis('groq')">👁</button>
+              </div>
+              <button class="btn btn-primary btn-sm" onclick="saveProviderKey('groq')">Save &amp; Activate</button>
+              <div class="provider-feedback" id="pfeedback-groq"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- ── OpenAI ── -->
+        <div class="provider-card" id="pcard-openai">
+          <div class="provider-card-top openai-top">
+            <div class="provider-logo">🟢</div>
+            <div class="provider-info">
+              <div class="provider-name">OpenAI</div>
+              <div class="provider-model-lbl">gpt-4o-mini</div>
+            </div>
+            <span class="provider-badge" id="pbadge-openai">—</span>
+          </div>
+          <div class="provider-card-body">
+            <div class="provider-key-status" id="pstatus-openai">No key set</div>
+            <div class="provider-btn-row">
+              <button class="btn btn-sm btn-outline" onclick="toggleProviderForm('openai')" id="pbtn-openai">Set Key</button>
+              <button class="btn btn-sm btn-ghost" onclick="activateProvider('openai')" id="pactivate-openai" style="display:none">⚡ Activate</button>
+              <a href="https://platform.openai.com/api-keys" target="_blank" class="btn btn-sm btn-ghost provider-link">Get API Key ↗</a>
+            </div>
+            <div class="provider-form" id="pform-openai" style="display:none">
+              <div class="provider-key-row">
+                <input type="password" id="pinput-openai" class="key-input" placeholder="sk-..." />
+                <button class="btn btn-sm btn-ghost" onclick="togglePKeyVis('openai')">👁</button>
+              </div>
+              <div class="provider-install-hint">Requires: <code>pip install openai</code></div>
+              <button class="btn btn-primary btn-sm" onclick="saveProviderKey('openai')">Save &amp; Activate</button>
+              <div class="provider-feedback" id="pfeedback-openai"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- ── NVIDIA NIM ── -->
+        <div class="provider-card" id="pcard-nvidia">
+          <div class="provider-card-top nvidia-top">
+            <div class="provider-logo">🟩</div>
+            <div class="provider-info">
+              <div class="provider-name">NVIDIA NIM</div>
+              <div class="provider-model-lbl">llama-3.3-70b-instruct</div>
+            </div>
+            <span class="provider-badge" id="pbadge-nvidia">—</span>
+          </div>
+          <div class="provider-card-body">
+            <div class="provider-key-status" id="pstatus-nvidia">No key set</div>
+            <div class="provider-btn-row">
+              <button class="btn btn-sm btn-outline" onclick="toggleProviderForm('nvidia')" id="pbtn-nvidia">Set Key</button>
+              <button class="btn btn-sm btn-ghost" onclick="activateProvider('nvidia')" id="pactivate-nvidia" style="display:none">⚡ Activate</button>
+              <a href="https://build.nvidia.com" target="_blank" class="btn btn-sm btn-ghost provider-link">Get Free Key ↗</a>
+            </div>
+            <div class="provider-form" id="pform-nvidia" style="display:none">
+              <div class="provider-key-row">
+                <input type="password" id="pinput-nvidia" class="key-input" placeholder="nvapi-..." />
+                <button class="btn btn-sm btn-ghost" onclick="togglePKeyVis('nvidia')">👁</button>
+              </div>
+              <div class="provider-install-hint">Requires: <code>pip install openai</code></div>
+              <button class="btn btn-primary btn-sm" onclick="saveProviderKey('nvidia')">Save &amp; Activate</button>
+              <div class="provider-feedback" id="pfeedback-nvidia"></div>
+            </div>
+          </div>
+        </div>
+
+      </div><!-- /providers-grid -->
+
+      <!-- About Card -->
+      <div class="settings-card settings-card-wide" style="margin-top:24px;">
+        <div class="settings-card-header">
+          <div class="settings-icon">ℹ️</div>
+          <div>
+            <h2>How It Works</h2>
+          </div>
+        </div>
+        <div class="how-it-works">
+          <div class="pipeline-step">
+            <div class="step-num">1</div>
+            <div>
+              <strong>Fetch YouTube Transcript</strong>
+              <p>Grabs auto-generated or manual captions (Hindi &amp; English). Fast and free.</p>
+            </div>
+          </div>
+          <div class="pipeline-arrow">↓</div>
+          <div class="pipeline-step">
+            <div class="step-num">2</div>
+            <div>
+              <strong>AI Extraction (chunked)</strong>
+              <p>Transcript is split into chunks and sent to your chosen AI provider. Results from all chunks are merged.</p>
+            </div>
+          </div>
+          <div class="pipeline-arrow">↓</div>
+          <div class="pipeline-step">
+            <div class="step-num">3</div>
+            <div>
+              <strong>Stock Recommendations Saved</strong>
+              <p>Extracts stock name, action (BUY/SELL/HOLD), target price, stop loss, time horizon, sector, and rationale.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+
+  <!-- ── Toast ── -->
+  <div id="toast-container"></div>
+
+  <!-- ── Video Card Template ── -->
+  <template id="video-card-tpl">
+    <div class="video-card" data-video-id="">
+      <div class="video-thumb-wrap">
+        <img class="video-thumb" src="" alt="" loading="lazy" />
+        <div class="video-method-badge"></div>
+      </div>
+      <div class="video-info">
+        <div class="video-title"></div>
+        <div class="video-channel"></div>
+        <div class="video-status-row">
+          <div class="video-status-badge"></div>
+          <div class="video-recs-count"></div>
+        </div>
+        <div class="video-error-msg" style="display:none;"></div>
+      </div>
+      <div class="video-actions">
+        <button class="btn btn-primary btn-sm btn-analyze">⚡ Analyze</button>
+        <button class="btn btn-ghost btn-sm btn-logs">📋 Logs</button>
+        <button class="btn btn-ghost btn-sm btn-delete">🗑</button>
+      </div>
+      <!-- Live log panel -->
+      <div class="video-log-panel" style="display:none;">
+        <div class="log-panel-header">
+          <span class="log-panel-title">📡 Live Processing Logs</span>
+          <button class="log-clear-btn btn btn-ghost btn-sm">✕ Close</button>
+        </div>
+        <pre class="log-output">Waiting for logs...</pre>
+      </div>
+    </div>
+  </template>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>
